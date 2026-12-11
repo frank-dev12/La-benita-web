@@ -17,12 +17,15 @@ labenita/
 ├── assets/
 │   ├── css/style.css
 │   ├── js/main.js            Modal + 5 clics al logo
-│   ├── js/admin.js           Chart.js + toggle de platos
+│   ├── js/admin.js           Chart.js, interruptores, filtros y formularios del panel
 │   └── img/
 ├── admin/
-│   ├── login.php
-│   ├── dashboard.php
-│   ├── logout.php
+│   ├── login.php             Acceso (CSRF + límite de intentos)
+│   ├── dashboard.php         Resumen: KPIs, ventas, pedidos, agenda del día
+│   ├── platos.php            Carta completa: crear, editar, activar, destacar; categorías
+│   ├── reservas.php          Agenda de reservas: filtros, búsqueda, confirmar/cancelar
+│   ├── api.php               Acciones AJAX (JSON) del panel
+│   ├── logout.php            Cierre de sesión (solo POST con CSRF)
 │   └── includes/
 │       ├── header_admin.php
 │       └── footer_admin.php
@@ -118,12 +121,14 @@ Si MySQL no responde, la página muestra un error HTML; las peticiones JSON (`ob
 
 ## 5. Sesión administrativa
 
-1. `admin/login.php` inicia `session_start()`.
+1. `admin/login.php` inicia la sesión con `iniciarSesion()` (cookie `HttpOnly`, `SameSite=Lax`).
 2. Si ya existe `$_SESSION['admin_id']`, redirige al dashboard.
 3. POST: busca el usuario por correo (consulta preparada) y valida con `password_verify($password, $hash)`.
 4. Si coincide: `session_regenerate_id(true)` y se guardan `admin_id`, `admin_nombre`, `admin_email`, `admin_rol`.
-5. `dashboard.php` llama a `requerirSesionAdmin()`. Sin sesión, `Location: login.php`.
-6. `logout.php` vacía `$_SESSION`, caduca la cookie y destruye la sesión.
+5. Cada página del panel llama a `requerirSesionAdmin()`. Sin sesión, `Location: login.php`.
+6. **Inactividad:** tras 30 minutos sin actividad (`ADMIN_INACTIVIDAD_SEG`) la sesión se cierra y se muestra un aviso en el login.
+7. **Límite de intentos:** 5 fallos desde la misma IP bloquean el login 5 minutos (`LOGIN_MAX_INTENTOS`, `LOGIN_BLOQUEO_SEG`). El contador se guarda en el directorio temporal del sistema.
+8. `logout.php` solo acepta POST con token CSRF (el botón del menú lateral); vacía `$_SESSION`, caduca la cookie y destruye la sesión.
 
 No expongas `conexion.php` ni este manual en un entorno real sin HTTPS y sin cambiar la contraseña semilla.
 
@@ -174,14 +179,32 @@ En la web, cada tarjeta tiene `data-plato-id`. `fetch` rellena el modal Bootstra
 
 - KPIs: ventas, pedidos y reservas de **hoy** vs **ayer**; platos con `activo = 1`.
 - Gráfico: `obtenerVentas7Dias()` → `window.LABENITA_CHART` → Chart.js (línea dorada).
-- Toggle Activo/Inactivo: `POST dashboard.php` con `accion=toggle_plato` (JSON).
-- Alta de plato: formulario modal `accion=crear_plato`.
+- Aviso de reservas pendientes (banner + campana con las 5 próximas).
+- Pedidos recientes con selector de estado (`api.php`, `accion=estado_pedido`).
+- Agenda de hoy con hora, comensales y estado de cada reserva.
+
+### Platos (`platos.php`)
+
+- Tabla con todos los platos, filtros por texto, categoría y estado (en el navegador).
+- Crear / editar en un modal; validación en servidor con `validarPlato()`. Si hay errores, el modal se reabre con los datos.
+- Interruptores sin recargar vía `api.php`: `toggle_plato` (visible en la web), `toggle_destacado` (portada), `toggle_categoria`.
+
+### Reservas (`reservas.php`)
+
+- Pestañas: Hoy, Próximas, Por confirmar, Pasadas, Todas (`obtenerReservasFiltradas()`), agrupadas por día.
+- Búsqueda por nombre, teléfono o correo.
+- Flujo de estados: pendiente → confirmada → atendida; cancelar (con confirmación) y reabrir.
+- Botón de WhatsApp con mensaje de confirmación prellenado (`enlaceWhatsapp()`).
+
+### `api.php`
+
+`POST` con `accion`, `id`, `valor` (0/1) o `estado`, y `csrf`. Responde `{"ok": bool, "mensaje": string}`; 401 sin sesión, 403 con token inválido.
 
 Las imágenes de demostración salen de Unsplash (URLs en `schema.sql`). Sustitúyelas por archivos en `assets/img/` cuando tengas fotos propias.
 
 ## 9. Reservas públicas
 
-`index.php` acepta POST `accion=reservar` (fecha, hora, personas, nombre) e inserta en `reservas` con estado `pendiente`.
+`index.php` acepta POST `accion=reservar` (fecha, hora, personas, nombre, teléfono), valida con `validarReserva()` e inserta en `reservas` con estado `pendiente`. El equipo las confirma desde `admin/reservas.php`.
 
 ## 10. Seguridad (mínimo de este proyecto)
 
@@ -190,8 +213,10 @@ Las imágenes de demostración salen de Unsplash (URLs en `schema.sql`). Sustit�
 - Contraseñas solo en hash.
 - Panel detrás de sesión.
 - IDs del API validados como entero.
+- Token CSRF en todos los formularios y acciones AJAX.
+- Límite de intentos de login y cierre de sesión por inactividad.
 
-Pendiente en un despliegue real: CSRF en formularios admin, límite de intentos de login, HTTPS, permisos de archivos, no usar `root` sin clave.
+Pendiente en un despliegue real: HTTPS (y `cookie_secure`), permisos de archivos, no usar `root` sin clave, cambiar la contraseña semilla.
 
 ## 11. Arranque rápido (PHP built-in)
 
