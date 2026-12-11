@@ -28,26 +28,32 @@
             <div class="col-md-6 col-lg-3">
                 <h6 class="footer-title">Información</h6>
                 <ul class="footer-info">
-                    <li><i class="bi bi-geo-alt-fill"></i> Av. La Mar 1234, Miraflores</li>
-                    <li><i class="bi bi-telephone-fill"></i> +51 987 654 321</li>
-                    <li><i class="bi bi-envelope-fill"></i> hola@labenita.com</li>
+                    <li><i class="bi bi-geo-alt-fill"></i> <a href="https://www.google.com/maps/search/?api=1&amp;query=Av.+La+Mar+1234+Miraflores+Lima" target="_blank" rel="noopener">Av. La Mar 1234, Miraflores</a></li>
+                    <li><i class="bi bi-telephone-fill"></i> <a href="tel:+51987654321">+51 987 654 321</a></li>
+                    <li><i class="bi bi-envelope-fill"></i> <a href="mailto:hola@labenita.com">hola@labenita.com</a></li>
                     <li><i class="bi bi-clock-fill"></i> Lun–Dom 12:00 pm – 11:00 pm</li>
                 </ul>
             </div>
             <div class="col-lg-3">
                 <h6 class="footer-title">Suscríbete</h6>
                 <p class="footer-about">Recibe novedades del menú y promociones de temporada.</p>
-                <form class="newsletter-form" onsubmit="event.preventDefault(); this.querySelector('input').value=''; alert('¡Gracias por suscribirte!');">
-                    <input type="email" class="form-control" placeholder="Tu correo" required>
+                <form class="newsletter-form" id="formNewsletter" novalidate>
+                    <input type="email" class="form-control" placeholder="Tu correo" required aria-label="Tu correo electrónico">
                     <button type="submit" aria-label="Enviar"><i class="bi bi-send-fill"></i></button>
                 </form>
+                <p class="newsletter-msg" id="newsletterMsg" role="status" aria-live="polite"></p>
             </div>
         </div>
         <div class="footer-copy">© <?= date('Y') ?> La Benita Restaurante. Todos los derechos reservados.</div>
     </div>
 </footer>
 
-<div class="modal fade dish-modal" id="modalPlato" tabindex="-1" aria-hidden="true">
+<a class="whatsapp-float" href="https://wa.me/51987654321?text=Hola%20La%20Benita%2C%20quisiera%20hacer%20una%20consulta." target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
+    <i class="bi bi-whatsapp"></i><span>¿Reservas o pedidos?</span>
+</a>
+<button type="button" class="back-to-top" id="btnArriba" aria-label="Volver arriba"><i class="bi bi-arrow-up"></i></button>
+
+<div class="modal fade dish-modal" id="modalPlato" tabindex="-1" aria-hidden="true" aria-labelledby="modalPlatoNombre">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <button type="button" class="btn-close-modal" data-bs-dismiss="modal" aria-label="Cerrar">&times;</button>

@@ -44,7 +44,8 @@
       const id = input.getAttribute("data-id");
       const activo = input.checked ? 1 : 0;
       const label = input.closest(".pad")?.querySelector(".js-estado-label");
-      const body = new URLSearchParams({ accion: "toggle_plato", id, activo: String(activo) });
+      const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
+      const body = new URLSearchParams({ accion: "toggle_plato", id, activo: String(activo), csrf });
 
       try {
         const res = await fetch("dashboard.php", {

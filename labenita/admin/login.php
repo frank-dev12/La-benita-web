@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-session_start();
 
 require_once __DIR__ . '/../includes/db_functions.php';
+iniciarSesion();
 
 if (!empty($_SESSION['admin_id'])) {
     header('Location: dashboard.php');
@@ -13,7 +13,9 @@ if (!empty($_SESSION['admin_id'])) {
 
 $error = null;
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !csrfValido($_POST['csrf'] ?? null)) {
+    $error = 'La sesión expiró. Vuelve a intentarlo.';
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim((string) ($_POST['email'] ?? ''));
     $password = (string) ($_POST['password'] ?? '');
 
@@ -37,6 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
     <title>Acceso · La Benita</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -46,11 +49,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 <body class="login-page">
-    <form class="login-card" method="post" autocomplete="username">
+    <form class="login-card" method="post">
         <div class="brand-logo">
             <span class="brand-emblem"><i class="bi bi-star-fill"></i></span>
             <span class="brand-text">LA BENITA<br><small>RESTAURANTE</small></span>
         </div>
+        <?= campoCsrf() ?>
         <h1>Panel de administración</h1>
         <p class="sub">Ingresa con tu cuenta de staff</p>
         <?php if ($error): ?>
@@ -58,11 +62,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
         <div class="mb-3">
             <label class="form-label" for="email">Correo</label>
-            <input class="form-control" type="email" id="email" name="email" required value="<?= h($_POST['email'] ?? 'admin@labenita.com') ?>">
+            <input class="form-control" type="email" id="email" name="email" required autocomplete="username" value="<?= h($_POST['email'] ?? '') ?>">
         </div>
         <div class="mb-4">
             <label class="form-label" for="password">Contraseña</label>
-            <input class="form-control" type="password" id="password" name="password" required>
+            <input class="form-control" type="password" id="password" name="password" required autocomplete="current-password">
         </div>
         <button class="btn btn-gold w-100" type="submit">Entrar</button>
         <p class="text-center text-muted mt-3 mb-0" style="font-size:0.82rem">

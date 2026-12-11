@@ -17,7 +17,7 @@ if (!$id) {
     exit;
 }
 
-$plato = obtenerPlatoPorId($pdo, $id);
+$plato = obtenerPlatoPorId($pdo, $id, true);
 
 if (!$plato) {
     http_response_code(404);
