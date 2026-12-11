@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-session_start();
 require_once __DIR__ . '/../includes/db_functions.php';
+iniciarSesion();
 requerirSesionAdmin();
 
 $adminActivo = 'dashboard';
@@ -11,6 +11,16 @@ $flash = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $accion = (string) ($_POST['accion'] ?? '');
+
+    if (!csrfValido($_POST['csrf'] ?? null)) {
+        http_response_code(403);
+        if ($accion === 'toggle_plato') {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['ok' => false, 'mensaje' => 'Token CSRF inválido'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        exit('Solicitud no válida. Recarga la página.');
+    }
 
     if ($accion === 'toggle_plato') {
         header('Content-Type: application/json; charset=utf-8');
@@ -58,7 +68,7 @@ require __DIR__ . '/includes/header_admin.php';
             <div>
                 <div class="label">VENTAS HOY</div>
                 <div class="value"><?= formatearPrecio($metricas['ventas_hoy']) ?></div>
-                <div class="trend">↑ <?= (int) $metricas['ventas_var'] ?>% vs ayer</div>
+                <?= tendenciaHtml((int) $metricas['ventas_var']) ?>
             </div>
             <div class="kpi-icon"><i class="bi bi-coin"></i></div>
         </div>
@@ -68,7 +78,7 @@ require __DIR__ . '/includes/header_admin.php';
             <div>
                 <div class="label">PEDIDOS HOY</div>
                 <div class="value"><?= (int) $metricas['pedidos_hoy'] ?></div>
-                <div class="trend">↑ <?= (int) $metricas['pedidos_var'] ?>% vs ayer</div>
+                <?= tendenciaHtml((int) $metricas['pedidos_var']) ?>
             </div>
             <div class="kpi-icon" style="background:#111;color:#fff"><i class="bi bi-bag"></i></div>
         </div>
@@ -78,7 +88,7 @@ require __DIR__ . '/includes/header_admin.php';
             <div>
                 <div class="label">RESERVAS HOY</div>
                 <div class="value"><?= (int) $metricas['reservas_hoy'] ?></div>
-                <div class="trend">↑ <?= (int) $metricas['reservas_var'] ?>% vs ayer</div>
+                <?= tendenciaHtml((int) $metricas['reservas_var']) ?>
             </div>
             <div class="kpi-icon"><i class="bi bi-people"></i></div>
         </div>
@@ -239,6 +249,7 @@ require __DIR__ . '/includes/header_admin.php';
             </div>
             <div class="modal-body">
                 <input type="hidden" name="accion" value="crear_plato">
+                <?= campoCsrf() ?>
                 <div class="mb-2">
                     <label class="form-label">Nombre</label>
                     <input class="form-control" name="nombre" required>
